@@ -1,5 +1,5 @@
 /**
- * Shared utilities for C-SPAN Modern Stock Ticker
+ * Shared utilities for TapeStream Modern Stock Ticker
  */
 
 const DEFAULT_SYMBOLS = [
@@ -11,8 +11,9 @@ const DEFAULT_SETTINGS = {
   scrollDirection: 'left-to-right', // Defaults to left-to-right per Master's specification
   scrollSpeed: 35,                  // lower = faster, higher = slower (seconds per cycle)
   refreshInterval: 15,             // seconds between quote refreshes
-  position: 'bottom',              // 'bottom' or 'top'
-  barHeight: 52,                   // height in pixels
+  position: 'bottom',              // 'bottom' or 'top' (autolaunch to bottom)
+  barHeight: 60,                   // standard height accommodating OS window frames
+  keepInFront: false,              // Keep in front focus guard
   showChangePercent: true,
   showChangeAmount: true,
   showHighLow: false,

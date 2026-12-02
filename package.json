@@ -1,7 +1,7 @@
 {
-  "name": "cspan-stock-ticker",
+  "name": "tapestream-stock-ticker",
   "version": "1.0.0",
-  "description": "Ultra-wide live stock ticker Chrome extension inspired by classic C-SPAN financial broadcast tape.",
+  "description": "Ultra-wide live stock ticker Chrome extension. Modern panoramic desktop market tape with real-time green/red price changes.",
   "main": "background.js",
   "scripts": {
     "icons": "python3 scripts/generate_icons.py",
@@ -13,8 +13,8 @@
     "stock-ticker",
     "stocks",
     "finance",
-    "cspan",
     "market-tape",
+    "tapestream",
     "manifest-v3"
   ],
   "author": "Jordan Blair",

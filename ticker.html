@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Stock Ticker</title>
+  <title>TapeStream — Panoramic Stock Ticker</title>
   <link rel="stylesheet" href="ticker.css">
 </head>
 <body class="theme-cyber-dark">
@@ -48,7 +48,10 @@
       <button class="hud-btn hud-btn-accent" id="btnManage" title="Manage Stock Symbols & Settings">
         <span>+ SYM</span>
       </button>
-      <button class="hud-btn" id="btnPosition" title="Toggle Screen Pin (Top / Bottom)">
+      <button class="hud-btn hud-btn-pip" id="btnPiP" title="Always on Top (Document Picture-in-Picture Float)">
+        <span id="pipIcon">📌 PiP</span>
+      </button>
+      <button class="hud-btn" id="btnPosition" title="Toggle Screen Pin (Bottom / Top)">
         <span id="pinIcon">⇕</span>
       </button>
       <button class="hud-btn hud-btn-close" id="btnClose" title="Close Ticker Bar">
@@ -135,17 +138,25 @@
           </div>
 
           <div class="setting-item">
-            <label>Screen Pin Position</label>
+            <label>Screen Dock Position</label>
             <select id="selectPosition">
-              <option value="bottom">Bottom of Screen (C-SPAN style)</option>
+              <option value="bottom" selected>Bottom of Screen (Auto-Snap)</option>
               <option value="top">Top of Screen</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label>Always on Top Mode</label>
+            <select id="selectKeepInFront">
+              <option value="false">Standard (Use 📌 PiP or Win+Ctrl+T for float)</option>
+              <option value="true">Aggressive Front (Auto-Refocus on blur)</option>
             </select>
           </div>
         </div>
       </div>
 
       <div class="drawer-footer">
-        <span class="footer-note">C-SPAN Modern Stock Ticker v1.0.0 • Data provided via real-time market feeds</span>
+        <span class="footer-note">TapeStream Modern Stock Ticker v1.0.0 • Real-time Market Feeds</span>
         <button id="btnSaveDrawer" class="btn-primary">Apply & Close</button>
       </div>
     </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>C-SPAN Stock Ticker Controls</title>
+  <title>TapeStream Stock Ticker Controls</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body class="theme-dark">
@@ -13,8 +13,8 @@
       <div class="brand">
         <img src="icons/icon32.png" alt="Logo" class="brand-icon">
         <div class="brand-text">
-          <h1>C-SPAN STOCK TICKER</h1>
-          <span class="brand-sub">Panoramic Market Tape</span>
+          <h1>TAPESTREAM</h1>
+          <span class="brand-sub">Panoramic Live Market Tape</span>
         </div>
       </div>
       <div id="statusPill" class="status-pill idle">IDLE</div>
@@ -79,10 +79,18 @@
       </div>
 
       <div class="form-row">
-        <label for="popupSelectPosition">Screen Position</label>
+        <label for="popupSelectPosition">Screen Dock Position</label>
         <select id="popupSelectPosition">
-          <option value="bottom">Bottom of Screen (C-SPAN style)</option>
+          <option value="bottom" selected>Bottom of Screen (Auto-Snap)</option>
           <option value="top">Top of Screen</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="popupSelectKeepInFront">Keep in Front</label>
+        <select id="popupSelectKeepInFront">
+          <option value="false">Standard (Use PiP or Win+Ctrl+T)</option>
+          <option value="true">Aggressive Front (Auto-Refocus)</option>
         </select>
       </div>
 
@@ -107,7 +115,7 @@
 
     <!-- Footer -->
     <footer class="popup-footer">
-      <span>Hotkey: <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></span>
+      <span>Hotkey: <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> • Pin: <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>T</kbd></span>
       <button id="btnResetAll" class="btn-link">Reset</button>
     </footer>
   </div>

@@ -1,10 +1,10 @@
-# Privacy Policy — C-SPAN Modern Stock Ticker
+# Privacy Policy — TapeStream Modern Stock Ticker
 
 **Effective Date:** December 2, 2026  
 **Last Updated:** December 2, 2026
 
 ## Overview
-**C-SPAN Modern Stock Ticker** is designed to provide real-time public financial stock and market price quotes across a panoramic desktop ticker bar. Your privacy is paramount. This extension does not collect, sell, or monetize personal identifiable information (PII).
+**TapeStream** is designed to provide real-time public financial stock and market price quotes across a panoramic desktop ticker bar. Your privacy is paramount. This extension does not collect, sell, or monetize personal identifiable information (PII).
 
 ## Data Collection and Usage
 - **User Watchlists & Preferences:** Stock symbols you choose to track, scroll speed, scroll direction, and layout preferences are stored exclusively on your local device using Chrome's secure local storage API (`chrome.storage.local`). This data never leaves your device and is never transmitted to any third-party analytics or external database.
@@ -22,4 +22,4 @@ All settings and cached price data can be deleted at any time by:
 
 ## Contact & Support
 For support, feedback, or inquiries, please open an issue on the GitHub repository:  
-https://github.com/jblair0039/cspan-stock-ticker
+https://github.com/jblair0039/tapestream-stock-ticker

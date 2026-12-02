@@ -19,6 +19,7 @@ const popupSymbolsList = document.getElementById('popupSymbolsList');
 
 const popupSelectDirection = document.getElementById('popupSelectDirection');
 const popupSelectPosition = document.getElementById('popupSelectPosition');
+const popupSelectKeepInFront = document.getElementById('popupSelectKeepInFront');
 const popupRangeSpeed = document.getElementById('popupRangeSpeed');
 const popupSpeedVal = document.getElementById('popupSpeedVal');
 const popupSelectRefresh = document.getElementById('popupSelectRefresh');
@@ -34,6 +35,9 @@ async function init() {
 function setupUI() {
   popupSelectDirection.value = settings.scrollDirection || 'left-to-right';
   popupSelectPosition.value = settings.position || 'bottom';
+  if (popupSelectKeepInFront) {
+    popupSelectKeepInFront.value = String(settings.keepInFront ?? false);
+  }
   popupRangeSpeed.value = settings.scrollSpeed || 35;
   popupSpeedVal.textContent = `${settings.scrollSpeed || 35}s`;
   popupSelectRefresh.value = settings.refreshInterval || 15;
@@ -121,9 +125,16 @@ function showError(msg) {
 }
 
 function setupEvents() {
-  // Launch / Focus
+  // Launch / Focus with exact screen metrics
   btnLaunch.addEventListener('click', () => {
-    chrome.runtime.sendMessage({ action: 'LAUNCH_TICKER' }, (res) => {
+    const screenInfo = {
+      availLeft: window.screen.availLeft || 0,
+      availTop: window.screen.availTop || 0,
+      availWidth: window.screen.availWidth,
+      availHeight: window.screen.availHeight
+    };
+
+    chrome.runtime.sendMessage({ action: 'LAUNCH_TICKER', screenInfo }, (res) => {
       if (res && res.windowId) {
         activeWindowId = res.windowId;
         updateStatusUI();
@@ -171,8 +182,21 @@ function setupEvents() {
   popupSelectPosition.addEventListener('change', async () => {
     settings.position = popupSelectPosition.value;
     await saveSettings(settings);
-    chrome.runtime.sendMessage({ action: 'REPOSITION_TICKER' });
+    const screenInfo = {
+      availLeft: window.screen.availLeft || 0,
+      availTop: window.screen.availTop || 0,
+      availWidth: window.screen.availWidth,
+      availHeight: window.screen.availHeight
+    };
+    chrome.runtime.sendMessage({ action: 'REPOSITION_TICKER', screenInfo });
   });
+
+  if (popupSelectKeepInFront) {
+    popupSelectKeepInFront.addEventListener('change', async () => {
+      settings.keepInFront = popupSelectKeepInFront.value === 'true';
+      await saveSettings(settings);
+    });
+  }
 
   popupRangeSpeed.addEventListener('input', () => {
     popupSpeedVal.textContent = `${popupRangeSpeed.value}s`;

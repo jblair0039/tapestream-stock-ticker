@@ -1,5 +1,5 @@
 /**
- * Panoramic Stock Ticker Runtime Script
+ * TapeStream Panoramic Stock Ticker Runtime Script
  */
 
 let currentSettings = { ...DEFAULT_SETTINGS };
@@ -8,6 +8,7 @@ let isPaused = false;
 let refreshTimer = null;
 let clockTimer = null;
 let currentSpeedMultiplier = 1;
+let pipWindow = null;
 
 // DOM Elements
 const tickerTrack = document.getElementById('tickerTrack');
@@ -19,6 +20,8 @@ const pauseIcon = document.getElementById('pauseIcon');
 const dirIcon = document.getElementById('dirIcon');
 const speedLabel = document.getElementById('speedLabel');
 const refreshIcon = document.getElementById('refreshIcon');
+const btnPiP = document.getElementById('btnPiP');
+const btnPosition = document.getElementById('btnPosition');
 
 // Drawer Elements
 const drawerOverlay = document.getElementById('drawerOverlay');
@@ -32,6 +35,7 @@ const rangeSpeed = document.getElementById('rangeSpeed');
 const speedValue = document.getElementById('speedValue');
 const selectRefresh = document.getElementById('selectRefresh');
 const selectPosition = document.getElementById('selectPosition');
+const selectKeepInFront = document.getElementById('selectKeepInFront');
 
 /**
  * Initialize Ticker
@@ -44,6 +48,11 @@ async function init() {
   applySettingsToUI();
   startClock();
 
+  // Enforce bottom docking immediately and on settle
+  snapToScreenPosition();
+  setTimeout(snapToScreenPosition, 80);
+  setTimeout(snapToScreenPosition, 300);
+
   // Render cached quotes immediately so screen isn't blank
   renderTickerItems();
 
@@ -55,12 +64,38 @@ async function init() {
 }
 
 /**
+ * Enforce exact screen bottom (or top) docking
+ */
+function snapToScreenPosition() {
+  try {
+    const isTop = currentSettings.position === 'top';
+    const availLeft = window.screen.availLeft || 0;
+    const availTop = window.screen.availTop || 0;
+    const availWidth = window.screen.availWidth;
+    const availHeight = window.screen.availHeight;
+
+    const barHeight = Math.max(window.outerHeight || 0, currentSettings.barHeight || 60);
+
+    if (isTop) {
+      window.moveTo(availLeft, availTop);
+      window.resizeTo(availWidth, barHeight);
+    } else {
+      // Dock strictly to bottom edge above taskbar
+      const targetTop = Math.max(availTop, availTop + availHeight - barHeight);
+      window.resizeTo(availWidth, barHeight);
+      window.moveTo(availLeft, targetTop);
+    }
+  } catch (err) {
+    console.warn('Auto-snap failed:', err);
+  }
+}
+
+/**
  * Update real-time clock and market status
  */
 function startClock() {
   function update() {
     const now = new Date();
-    // Format to US Eastern Time (Wall Street Time)
     const options = {
       timeZone: 'America/New_York',
       hour12: false,
@@ -140,7 +175,6 @@ function applySettingsToUI() {
 
   // Calculate animation duration based on symbol count and speed setting
   const count = Math.max(currentSettings.symbols.length, 6);
-  // Scale speed proportionally so symbols don't rush if there are many
   const baseSeconds = Number(currentSettings.scrollSpeed) || 35;
   const scaledDuration = Math.round((baseSeconds * (count / 8)) / currentSpeedMultiplier);
   tickerTrack.style.setProperty('--anim-duration', `${Math.max(12, scaledDuration)}s`);
@@ -151,6 +185,9 @@ function applySettingsToUI() {
   speedValue.textContent = `${currentSettings.scrollSpeed}s`;
   selectRefresh.value = currentSettings.refreshInterval;
   selectPosition.value = currentSettings.position;
+  if (selectKeepInFront) {
+    selectKeepInFront.value = String(currentSettings.keepInFront ?? false);
+  }
 }
 
 /**
@@ -245,7 +282,6 @@ async function handleAddSymbol(rawSymbol) {
   btnAddSymbol.disabled = true;
 
   try {
-    // Probe quote to verify symbol exists
     const quote = await fetchQuote(sym);
     currentQuotes[sym] = quote;
 
@@ -277,6 +313,78 @@ async function handleRemoveSymbol(sym) {
   await saveSettings(currentSettings);
   renderDrawerSymbols();
   renderTickerItems();
+}
+
+/**
+ * Toggle Document Picture-in-Picture (OS-level Always-on-Top)
+ */
+async function togglePiPMode() {
+  if (pipWindow) {
+    pipWindow.close();
+    pipWindow = null;
+    btnPiP.classList.remove('active');
+    return;
+  }
+
+  if (!('documentPictureInPicture' in window)) {
+    alert('Document Picture-in-Picture is supported in Chrome 116+.\\nFor Windows system-wide Always on Top, press Win + Ctrl + T (PowerToys).');
+    return;
+  }
+
+  try {
+    const pip = await window.documentPictureInPicture.requestWindow({
+      width: 520,
+      height: 64
+    });
+    pipWindow = pip;
+    btnPiP.classList.add('active');
+
+    // Copy stylesheet rules to PiP document
+    [...document.styleSheets].forEach((sheet) => {
+      try {
+        const rules = [...sheet.cssRules].map(r => r.cssText).join('');
+        const style = document.createElement('style');
+        style.textContent = rules;
+        pip.document.head.appendChild(style);
+      } catch (e) {
+        if (sheet.href) {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = sheet.href;
+          pip.document.head.appendChild(link);
+        }
+      }
+    });
+
+    // Clone ticker wrapper into PiP window
+    const pipWrapper = document.getElementById('ticker-wrapper').cloneNode(true);
+    pip.document.body.className = document.body.className;
+    pip.document.body.appendChild(pipWrapper);
+
+    // Sync loop for PiP track and clock
+    const pipTimer = setInterval(() => {
+      if (!pipWindow || pipWindow.closed) {
+        clearInterval(pipTimer);
+        btnPiP.classList.remove('active');
+        pipWindow = null;
+        return;
+      }
+      const pipA = pip.document.getElementById('groupA');
+      const pipB = pip.document.getElementById('groupB');
+      const pipClock = pip.document.getElementById('marketClock');
+      if (pipA && groupA) pipA.innerHTML = groupA.innerHTML;
+      if (pipB && groupB) pipB.innerHTML = groupB.innerHTML;
+      if (pipClock && marketClock) pipClock.textContent = marketClock.textContent;
+    }, 400);
+
+    pip.addEventListener('pagehide', () => {
+      clearInterval(pipTimer);
+      btnPiP.classList.remove('active');
+      pipWindow = null;
+    });
+  } catch (err) {
+    console.warn('PiP request error:', err);
+  }
 }
 
 /**
@@ -335,6 +443,11 @@ function setupEventListeners() {
     inputSymbol.focus();
   });
 
+  // Document PiP (Always-On-Top) Toggle
+  if (btnPiP) {
+    btnPiP.addEventListener('click', togglePiPMode);
+  }
+
   // Close Drawer
   const btnDrawerClose = document.getElementById('btnDrawerClose');
   const btnSaveDrawer = document.getElementById('btnSaveDrawer');
@@ -342,17 +455,26 @@ function setupEventListeners() {
   btnDrawerClose.addEventListener('click', closeDrawer);
   btnSaveDrawer.addEventListener('click', closeDrawer);
 
-  // Position Toggle (Top / Bottom)
-  const btnPosition = document.getElementById('btnPosition');
+  // Position Toggle (Bottom / Top)
   btnPosition.addEventListener('click', async () => {
     currentSettings.position = currentSettings.position === 'bottom' ? 'top' : 'bottom';
     await saveSettings(currentSettings);
-    chrome.runtime.sendMessage({ action: 'REPOSITION_TICKER' });
+    snapToScreenPosition();
+    chrome.runtime.sendMessage({
+      action: 'REPOSITION_TICKER',
+      screenInfo: {
+        availLeft: window.screen.availLeft || 0,
+        availTop: window.screen.availTop || 0,
+        availWidth: window.screen.availWidth,
+        availHeight: window.screen.availHeight
+      }
+    });
   });
 
   // Close Window Button
   const btnClose = document.getElementById('btnClose');
   btnClose.addEventListener('click', () => {
+    if (pipWindow) pipWindow.close();
     chrome.runtime.sendMessage({ action: 'CLOSE_TICKER' });
     window.close();
   });
@@ -419,10 +541,41 @@ function setupEventListeners() {
   selectPosition.addEventListener('change', async () => {
     currentSettings.position = selectPosition.value;
     await saveSettings(currentSettings);
-    chrome.runtime.sendMessage({ action: 'REPOSITION_TICKER' });
+    snapToScreenPosition();
+    chrome.runtime.sendMessage({
+      action: 'REPOSITION_TICKER',
+      screenInfo: {
+        availLeft: window.screen.availLeft || 0,
+        availTop: window.screen.availTop || 0,
+        availWidth: window.screen.availWidth,
+        availHeight: window.screen.availHeight
+      }
+    });
   });
 
-  // Keyboard shortcut inside window
+  // Always on top / focus guard select
+  if (selectKeepInFront) {
+    selectKeepInFront.addEventListener('change', async () => {
+      currentSettings.keepInFront = selectKeepInFront.value === 'true';
+      await saveSettings(currentSettings);
+    });
+  }
+
+  // Focus guard: auto-refocus if user turns on keepInFront
+  window.addEventListener('blur', () => {
+    if (currentSettings.keepInFront && !document.hidden) {
+      setTimeout(() => {
+        chrome.runtime.sendMessage({ action: 'FOCUS_TICKER' });
+      }, 150);
+    }
+  });
+
+  // Window resize observer to maintain bottom snap
+  window.addEventListener('resize', () => {
+    snapToScreenPosition();
+  });
+
+  // Keyboard shortcuts inside window
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && document.activeElement !== inputSymbol) {
       e.preventDefault();
@@ -440,6 +593,7 @@ function setupEventListeners() {
       currentSettings = { ...currentSettings, ...changes[STORAGE_KEYS.SETTINGS].newValue };
       applySettingsToUI();
       renderTickerItems();
+      snapToScreenPosition();
     }
   });
 }

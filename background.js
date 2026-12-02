@@ -17,42 +17,64 @@ chrome.windows.onRemoved.addListener((windowId) => {
 /**
  * Determine primary display workArea and calculate window bounds
  */
-async function getDisplayBounds(position = 'bottom', barHeight = 52) {
+async function getDisplayBounds(position = 'bottom', barHeight = 60, screenInfo = null) {
+  // If caller provided exact screen dimensions from DOM window.screen
+  if (screenInfo && screenInfo.availWidth && screenInfo.availHeight) {
+    const availLeft = Math.round(screenInfo.availLeft || 0);
+    const availTop = Math.round(screenInfo.availTop || 0);
+    const availWidth = Math.round(screenInfo.availWidth);
+    const availHeight = Math.round(screenInfo.availHeight);
+    const height = Math.round(barHeight || 60);
+
+    const calculatedTop = position === 'top'
+      ? availTop
+      : Math.max(availTop, availTop + availHeight - height);
+
+    return {
+      left: availLeft,
+      top: calculatedTop,
+      width: availWidth,
+      height: height
+    };
+  }
+
+  // Fallback to chrome.system.display API
   try {
     const displays = await chrome.system.display.getInfo();
     const primary = displays.find(d => d.isPrimary) || displays[0];
     if (primary && primary.workArea) {
       const { left, top, width, height } = primary.workArea;
+      const bHeight = Math.round(barHeight || 60);
       const calculatedTop = position === 'top' 
         ? top 
-        : Math.max(top, top + height - barHeight);
+        : Math.max(top, top + height - bHeight);
 
       return {
         left: Math.round(left),
         top: Math.round(calculatedTop),
         width: Math.round(width),
-        height: Math.round(barHeight)
+        height: bHeight
       };
     }
   } catch (err) {
     console.warn('system.display query failed, using screen fallback:', err);
   }
 
-  // Fallback defaults
+  // Generic fallback (e.g. 1080p bottom)
   return {
     left: 0,
-    top: position === 'top' ? 0 : 800,
+    top: position === 'top' ? 0 : 1000,
     width: 1920,
-    height: barHeight
+    height: barHeight || 60
   };
 }
 
 /**
  * Launch or focus the panoramic ticker window
  */
-async function launchTickerWindow() {
+async function launchTickerWindow(screenInfo = null) {
   const settings = await getSettings();
-  const bounds = await getDisplayBounds(settings.position, settings.barHeight || 52);
+  const bounds = await getDisplayBounds(settings.position, settings.barHeight || 60, screenInfo);
 
   // Check if existing window is still alive
   if (activeTickerWindowId !== null) {
@@ -69,7 +91,6 @@ async function launchTickerWindow() {
         return activeTickerWindowId;
       }
     } catch (e) {
-      // Window was closed externally
       activeTickerWindowId = null;
     }
   }
@@ -108,16 +129,29 @@ async function launchTickerWindow() {
 
   activeTickerWindowId = newWin.id;
   await chrome.storage.local.set({ [STORAGE_KEYS.TICKER_WINDOW_ID]: newWin.id });
+
+  // Secondary update to enforce bottom coordinates against any OS clamp
+  setTimeout(() => {
+    if (activeTickerWindowId) {
+      chrome.windows.update(activeTickerWindowId, {
+        left: bounds.left,
+        top: bounds.top,
+        width: bounds.width,
+        height: bounds.height
+      }).catch(() => {});
+    }
+  }, 120);
+
   return newWin.id;
 }
 
 /**
  * Reposition existing ticker window
  */
-async function repositionTickerWindow() {
+async function repositionTickerWindow(screenInfo = null) {
   if (!activeTickerWindowId) return;
   const settings = await getSettings();
-  const bounds = await getDisplayBounds(settings.position, settings.barHeight || 52);
+  const bounds = await getDisplayBounds(settings.position, settings.barHeight || 60, screenInfo);
   try {
     await chrome.windows.update(activeTickerWindowId, {
       left: bounds.left,
@@ -140,11 +174,16 @@ chrome.commands.onCommand.addListener((command) => {
 // Handle internal messages
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'LAUNCH_TICKER') {
-    launchTickerWindow().then(winId => sendResponse({ success: true, windowId: winId }));
+    launchTickerWindow(message.screenInfo).then(winId => sendResponse({ success: true, windowId: winId }));
     return true; // async reply
   } else if (message.action === 'REPOSITION_TICKER') {
-    repositionTickerWindow().then(() => sendResponse({ success: true }));
+    repositionTickerWindow(message.screenInfo).then(() => sendResponse({ success: true }));
     return true;
+  } else if (message.action === 'FOCUS_TICKER') {
+    if (activeTickerWindowId) {
+      chrome.windows.update(activeTickerWindowId, { focused: true, drawAttention: true }).catch(() => {});
+    }
+    sendResponse({ success: true });
   } else if (message.action === 'CLOSE_TICKER') {
     if (activeTickerWindowId) {
       chrome.windows.remove(activeTickerWindowId).catch(() => {});
@@ -161,7 +200,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onInstalled.addListener(async (details) => {
   const current = await getSettings();
   await saveSettings(current);
-  // Initial quotes warm-up
   try {
     await fetchAllQuotes(current.symbols);
   } catch (e) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Package script for C-SPAN Modern Stock Ticker Chrome Extension.
+Package script for TapeStream Modern Stock Ticker Chrome Extension.
 Creates a clean, production-ready ZIP file for the Chrome Web Store.
 """
 
@@ -17,7 +17,7 @@ with open(manifest_path, 'r', encoding='utf-8') as f:
     manifest = json.load(f)
 
 version = manifest.get('version', '1.0.0')
-output_zip = os.path.join(DIST_DIR, f"cspan-stock-ticker-v{version}.zip")
+output_zip = os.path.join(DIST_DIR, f"tapestream-stock-ticker-v{version}.zip")
 
 os.makedirs(DIST_DIR, exist_ok=True)
 
@@ -38,7 +38,7 @@ INCLUDED_DIRS = [
     'icons'
 ]
 
-print(f"Packaging C-SPAN Modern Stock Ticker v{version} for Chrome Web Store...")
+print(f"Packaging TapeStream Stock Ticker v{version} for Chrome Web Store...")
 
 with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
     for filename in INCLUDED_FILES:
