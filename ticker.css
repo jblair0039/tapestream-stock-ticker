@@ -125,6 +125,8 @@ html, body {
   display: flex;
   align-items: center;
   cursor: grab;
+  -webkit-mask-image: linear-gradient(to right, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
 }
 
 .ticker-viewport:active {
@@ -354,17 +356,42 @@ html, body {
 }
 
 /* Compact Micro-HUD for Document Picture-in-Picture */
-body.in-pip-mode,
+body.in-pip-mode {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #07090e;
+}
+
 .in-pip-mode .ticker-wrapper {
   border-top: none;
   border-bottom: none;
   background: #07090e;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
 }
 
 .in-pip-mode .broadcast-badge {
-  padding: 0 6px;
+  padding: 0 8px;
   gap: 5px;
-  max-width: 65px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  max-width: none;
+}
+
+.in-pip-mode .badge-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .in-pip-mode .badge-title {
@@ -374,16 +401,33 @@ body.in-pip-mode,
 .in-pip-mode .pulse-indicator {
   width: 6px;
   height: 6px;
+  flex-shrink: 0;
 }
 
 .in-pip-mode .badge-clock {
-  font-size: 9px;
+  font-size: 10px;
+  font-family: monospace;
+  white-space: nowrap;
 }
 
 .in-pip-mode .ticker-item {
-  padding: 3px 10px;
-  font-size: 12px;
-  gap: 6px;
+  padding: 0 8px;
+  font-size: 11px;
+  gap: 5px;
+}
+
+.in-pip-mode .ticker-sym {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.in-pip-mode .ticker-price {
+  font-size: 11px;
+}
+
+.in-pip-mode .ticker-change {
+  font-size: 10px;
+  padding: 1px 4px;
 }
 
 .in-pip-mode .ticker-hud {

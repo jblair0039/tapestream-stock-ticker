@@ -1,11 +1,12 @@
 /**
  * Popup Control Center Script
- * Controls Panoramic Tickers, Stacking, and PiP Launch
+ * Controls Panoramic Tickers, Multi-Tape Stacking, and PiP Launch
  */
 
 let settings = { ...DEFAULT_SETTINGS };
 let activeCount = 0;
 let activeWindowIds = [];
+let selectedTapeIndex = 0;
 
 // DOM Elements
 const btnLaunch = document.getElementById('btnLaunch');
@@ -69,11 +70,11 @@ function updateStatusUI() {
 }
 
 function renderSymbols() {
-  const list = settings.symbols || [];
+  const list = getSymbolsForStack(settings, selectedTapeIndex);
   popupCount.textContent = list.length;
 
   if (list.length === 0) {
-    popupSymbolsList.innerHTML = '<span style="color:#64748b; font-size:11px;">No active symbols</span>';
+    popupSymbolsList.innerHTML = `<span style="color:#64748b; font-size:11px;">No active symbols on Tape ${selectedTapeIndex + 1}</span>`;
     return;
   }
 
@@ -94,8 +95,10 @@ async function handleAdd(rawSym) {
     return;
   }
 
-  if (settings.symbols.includes(sym)) {
-    showError('Already in watchlist');
+  const mySymbols = [...getSymbolsForStack(settings, selectedTapeIndex)];
+
+  if (mySymbols.includes(sym)) {
+    showError(`Already on Tape ${selectedTapeIndex + 1}`);
     return;
   }
 
@@ -108,7 +111,8 @@ async function handleAdd(rawSym) {
     cached[sym] = q;
     await saveCachedQuotes(cached);
 
-    settings.symbols.push(sym);
+    mySymbols.push(sym);
+    setSymbolsForStack(settings, selectedTapeIndex, mySymbols);
     await saveSettings(settings);
 
     popupInputSymbol.value = '';
@@ -136,6 +140,16 @@ function getCallerScreenInfo() {
 }
 
 function setupEvents() {
+  // Tape Selector Tabs (Tape 1, Tape 2, Tape 3)
+  document.querySelectorAll('.tape-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tape-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      selectedTapeIndex = parseInt(tab.getAttribute('data-tape') || '0', 10);
+      renderSymbols();
+    });
+  });
+
   // 1. Launch standard / Focus existing
   btnLaunch.addEventListener('click', () => {
     const screenInfo = getCallerScreenInfo();
@@ -193,7 +207,8 @@ function setupEvents() {
     const delBtn = e.target.closest('.sym-tag-del');
     if (delBtn) {
       const sym = delBtn.getAttribute('data-sym');
-      settings.symbols = settings.symbols.filter(s => s !== sym);
+      const mySymbols = getSymbolsForStack(settings, selectedTapeIndex).filter(s => s !== sym);
+      setSymbolsForStack(settings, selectedTapeIndex, mySymbols);
       await saveSettings(settings);
       renderSymbols();
     }

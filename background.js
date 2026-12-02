@@ -142,14 +142,20 @@ async function launchTickerWindow(screenInfo = null, isNewStack = false, mode = 
     params.set('mode', 'pip');
   }
 
+  const isPipLaunch = mode === 'pip';
+  const targetWidth = isPipLaunch ? 560 : bounds.width;
+  const targetHeight = isPipLaunch ? 50 : bounds.height;
+  const targetLeft = isPipLaunch ? Math.max(0, bounds.left + bounds.width - 580) : bounds.left;
+  const targetTop = bounds.top;
+
   const newWin = await chrome.windows.create({
     url: chrome.runtime.getURL(`ticker.html?${params.toString()}`),
     type: 'popup',
     focused: true,
-    left: bounds.left,
-    top: bounds.top,
-    width: bounds.width,
-    height: bounds.height
+    left: targetLeft,
+    top: targetTop,
+    width: targetWidth,
+    height: targetHeight
   });
 
   activeTickerWindowIds.push(newWin.id);
@@ -158,10 +164,10 @@ async function launchTickerWindow(screenInfo = null, isNewStack = false, mode = 
   // Enforce coordinates post-mount against OS window manager clamp
   setTimeout(() => {
     chrome.windows.update(newWin.id, {
-      left: bounds.left,
-      top: bounds.top,
-      width: bounds.width,
-      height: bounds.height
+      left: targetLeft,
+      top: targetTop,
+      width: targetWidth,
+      height: targetHeight
     }).catch(() => {});
   }, 120);
 

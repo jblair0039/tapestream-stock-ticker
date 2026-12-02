@@ -17,6 +17,10 @@ let clockTimer = null;
 let currentSpeedMultiplier = 1;
 let pipWindow = null;
 
+// Dynamic drawer expansion state
+let isDrawerExpanded = false;
+let preDrawerBounds = { height: 56, top: 0, left: 0, width: 1920 };
+
 // DOM Elements
 const tickerTrack = document.getElementById('tickerTrack');
 const groupA = document.getElementById('groupA');
@@ -48,6 +52,22 @@ const selectRefresh = document.getElementById('selectRefresh');
 const selectPosition = document.getElementById('selectPosition');
 
 /**
+ * Get active symbols for this specific stack
+ */
+function getMySymbols() {
+  return getSymbolsForStack(currentSettings, stackIndex);
+}
+
+/**
+ * Save active symbols for this specific stack
+ */
+async function saveMySymbols(symbolsList) {
+  setSymbolsForStack(currentSettings, stackIndex, symbolsList);
+  await saveSettings(currentSettings);
+  return currentSettings;
+}
+
+/**
  * Initialize Ticker
  */
 async function init() {
@@ -75,9 +95,25 @@ async function init() {
   // Render cached quotes immediately
   renderTickerItems();
 
-  // Check if launched directly in PiP mode
-  if (isPurePiPMode && pipPromptOverlay) {
-    pipPromptOverlay.classList.remove('hidden');
+  // Handle PiP direct launch mode
+  if (isPurePiPMode) {
+    // If opened directly for PiP, resize opener window to compact card rather than screen-wide
+    try {
+      const availLeft = window.screen.availLeft || 0;
+      const availTop = window.screen.availTop || 0;
+      const availWidth = window.screen.availWidth;
+      const availHeight = window.screen.availHeight;
+      window.resizeTo(480, 52);
+      window.moveTo(Math.max(availLeft, availLeft + availWidth - 500), Math.max(availTop, availTop + availHeight - 70));
+    } catch (e) {}
+
+    if (pipPromptOverlay) {
+      pipPromptOverlay.classList.remove('hidden');
+    }
+    // Attempt automatic requestWindow if browser permissions permit
+    try {
+      togglePiPMode();
+    } catch (e) {}
   }
 
   // Fetch fresh quotes
@@ -91,6 +127,8 @@ async function init() {
  * Enforce exact screen bottom (or top) docking with stack multiplier
  */
 function snapToScreenPosition() {
+  if (isDrawerExpanded) return; // Don't collapse if drawer is open
+
   try {
     const isTop = currentSettings.position === 'top';
     const availLeft = window.screen.availLeft || 0;
@@ -113,6 +151,44 @@ function snapToScreenPosition() {
   } catch (err) {
     console.warn('Auto-snap failed:', err);
   }
+}
+
+/**
+ * Dynamically expand window height upward to accommodate the Drawer
+ */
+function openExpandedDrawer() {
+  renderDrawerSymbols();
+  drawerOverlay.classList.remove('hidden');
+  inputSymbol.focus();
+
+  if (isDrawerExpanded) return;
+  isDrawerExpanded = true;
+
+  preDrawerBounds = {
+    left: window.screenLeft,
+    top: window.screenTop,
+    width: window.outerWidth,
+    height: window.outerHeight
+  };
+
+  const expandedHeight = 360;
+  const expandedTop = Math.max(0, preDrawerBounds.top - (expandedHeight - preDrawerBounds.height));
+
+  window.resizeTo(preDrawerBounds.width, expandedHeight);
+  window.moveTo(preDrawerBounds.left, expandedTop);
+}
+
+/**
+ * Collapse window back down to ribbon height
+ */
+function closeExpandedDrawer() {
+  drawerOverlay.classList.add('hidden');
+  if (!isDrawerExpanded) return;
+  isDrawerExpanded = false;
+
+  window.resizeTo(preDrawerBounds.width, preDrawerBounds.height);
+  window.moveTo(preDrawerBounds.left, preDrawerBounds.top);
+  setTimeout(snapToScreenPosition, 50);
 }
 
 /**
@@ -159,7 +235,8 @@ function startClock() {
 async function refreshAllData() {
   refreshIcon.classList.add('spinning');
   try {
-    const updated = await fetchAllQuotes(currentSettings.symbols);
+    const mySymbols = getMySymbols();
+    const updated = await fetchAllQuotes(mySymbols);
     currentQuotes = updated;
     renderTickerItems();
   } catch (err) {
@@ -196,7 +273,8 @@ function applySettingsToUI() {
     btnDirection.title = 'Scroll Direction: Left to Right (Click to switch to Right-to-Left)';
   }
 
-  const count = Math.max(currentSettings.symbols.length, 6);
+  const mySymbols = getMySymbols();
+  const count = Math.max(mySymbols.length, 6);
   const baseSeconds = Number(currentSettings.scrollSpeed) || 35;
   const scaledDuration = Math.round((baseSeconds * (count / 8)) / currentSpeedMultiplier);
   tickerTrack.style.setProperty('--anim-duration', `${Math.max(12, scaledDuration)}s`);
@@ -212,10 +290,10 @@ function applySettingsToUI() {
  * Render ticker items into DOM
  */
 function renderTickerItems() {
-  const symbols = currentSettings.symbols || DEFAULT_SYMBOLS;
+  const symbols = getMySymbols();
 
   if (symbols.length === 0) {
-    groupA.innerHTML = '<div class="ticker-placeholder">No symbols in watchlist. Click "+ SYM" to add stocks!</div>';
+    groupA.innerHTML = '<div class="ticker-placeholder">No symbols on this tape. Click "+ SYM" to add stocks!</div>';
     groupB.innerHTML = '';
     return;
   }
@@ -261,11 +339,11 @@ function renderTickerItems() {
  * Render symbol tags in the slide-out drawer
  */
 function renderDrawerSymbols() {
-  const symbols = currentSettings.symbols || [];
+  const symbols = getMySymbols();
   symbolCount.textContent = symbols.length;
 
   if (symbols.length === 0) {
-    symbolsList.innerHTML = '<span style="color: #64748b; font-size: 11px; padding: 8px;">No active symbols</span>';
+    symbolsList.innerHTML = '<span style="color: #64748b; font-size: 11px; padding: 8px;">No active symbols on this tape</span>';
     return;
   }
 
@@ -278,7 +356,7 @@ function renderDrawerSymbols() {
 }
 
 /**
- * Add a new symbol to watchlist
+ * Add a new symbol to THIS stack's watchlist
  */
 async function handleAddSymbol(rawSymbol) {
   addError.classList.add('hidden');
@@ -289,8 +367,10 @@ async function handleAddSymbol(rawSymbol) {
     return;
   }
 
-  if (currentSettings.symbols.includes(sym)) {
-    showAddError(`${sym} is already in your watchlist.`);
+  const mySymbols = [...getMySymbols()];
+
+  if (mySymbols.includes(sym)) {
+    showAddError(`${sym} is already on this tape.`);
     return;
   }
 
@@ -301,8 +381,8 @@ async function handleAddSymbol(rawSymbol) {
     const quote = await fetchQuote(sym);
     currentQuotes[sym] = quote;
 
-    currentSettings.symbols.push(sym);
-    await saveSettings(currentSettings);
+    mySymbols.push(sym);
+    await saveMySymbols(mySymbols);
     await saveCachedQuotes(currentQuotes);
 
     inputSymbol.value = '';
@@ -322,11 +402,11 @@ function showAddError(msg) {
 }
 
 /**
- * Remove symbol from watchlist
+ * Remove symbol from THIS stack's watchlist
  */
 async function handleRemoveSymbol(sym) {
-  currentSettings.symbols = currentSettings.symbols.filter(s => s !== sym);
-  await saveSettings(currentSettings);
+  let mySymbols = getMySymbols().filter(s => s !== sym);
+  await saveMySymbols(mySymbols);
   renderDrawerSymbols();
   renderTickerItems();
 }
@@ -349,10 +429,10 @@ async function togglePiPMode() {
   }
 
   try {
-    // Open sleek, compact PiP window (reduced dimensions)
+    // Open sleek, wider PiP window for 4-5 visible stocks
     const pip = await window.documentPictureInPicture.requestWindow({
-      width: 440,
-      height: 48
+      width: 560,
+      height: 44
     });
     pipWindow = pip;
     btnPiP.classList.add('active');
@@ -404,7 +484,7 @@ async function togglePiPMode() {
       });
     }
 
-    // Sync loop for PiP track and clock
+    // Sync loop for PiP track and clock (single line clock in PiP)
     const pipTimer = setInterval(() => {
       if (!pipWindow || pipWindow.closed) {
         clearInterval(pipTimer);
@@ -429,10 +509,8 @@ async function togglePiPMode() {
       chrome.windows.getCurrent((currentWin) => {
         if (currentWin && currentWin.id) {
           if (isPurePiPMode) {
-            // Pure PiP launcher mode: close opener completely
             chrome.runtime.sendMessage({ action: 'CLOSE_TICKER', windowId: currentWin.id });
           } else {
-            // Restores the original bar if opened from the bar
             chrome.runtime.sendMessage({ action: 'RESTORE_WINDOW', windowId: currentWin.id });
           }
         }
@@ -491,13 +569,9 @@ function setupEventListeners() {
   const btnRefresh = document.getElementById('btnRefresh');
   btnRefresh.addEventListener('click', refreshAllData);
 
-  // Manage / Settings Drawer Toggle
+  // Manage / Settings Drawer Toggle (with dynamic window expansion!)
   const btnManage = document.getElementById('btnManage');
-  btnManage.addEventListener('click', () => {
-    renderDrawerSymbols();
-    drawerOverlay.classList.remove('hidden');
-    inputSymbol.focus();
-  });
+  btnManage.addEventListener('click', openExpandedDrawer);
 
   // Document PiP (Always-On-Top) Toggle
   if (btnPiP) {
@@ -527,12 +601,11 @@ function setupEventListeners() {
     });
   }
 
-  // Close Drawer
+  // Close Drawer (with dynamic window collapse!)
   const btnDrawerClose = document.getElementById('btnDrawerClose');
   const btnSaveDrawer = document.getElementById('btnSaveDrawer');
-  const closeDrawer = () => drawerOverlay.classList.add('hidden');
-  btnDrawerClose.addEventListener('click', closeDrawer);
-  btnSaveDrawer.addEventListener('click', closeDrawer);
+  btnDrawerClose.addEventListener('click', closeExpandedDrawer);
+  btnSaveDrawer.addEventListener('click', closeExpandedDrawer);
 
   // Position Toggle (Bottom / Top)
   btnPosition.addEventListener('click', async () => {
@@ -588,10 +661,10 @@ function setupEventListeners() {
     }
   });
 
-  // Reset default symbols
+  // Reset default symbols for THIS tape
   document.getElementById('btnResetDefaults').addEventListener('click', async () => {
-    currentSettings.symbols = [...DEFAULT_SYMBOLS];
-    await saveSettings(currentSettings);
+    const defaults = DEFAULT_STACK_SYMBOLS[stackIndex] || DEFAULT_SYMBOLS;
+    await saveMySymbols([...defaults]);
     renderDrawerSymbols();
     renderTickerItems();
     refreshAllData();
@@ -648,18 +721,29 @@ function setupEventListeners() {
       e.preventDefault();
       btnPause.click();
     } else if (e.key === 'Escape') {
-      if (!drawerOverlay.classList.contains('hidden')) {
-        closeDrawer();
+      if (isDrawerExpanded) {
+        closeExpandedDrawer();
       }
     }
   });
 
-  // Listen for storage changes from popup
+  // Listen for storage changes: Only re-render if THIS stack's symbols changed!
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes[STORAGE_KEYS.SETTINGS]) {
-      currentSettings = { ...currentSettings, ...changes[STORAGE_KEYS.SETTINGS].newValue };
+      const oldVal = changes[STORAGE_KEYS.SETTINGS].oldValue || {};
+      const newVal = changes[STORAGE_KEYS.SETTINGS].newValue || {};
+      currentSettings = { ...currentSettings, ...newVal };
+
+      const oldMySymbols = getSymbolsForStack(oldVal, stackIndex);
+      const newMySymbols = getSymbolsForStack(newVal, stackIndex);
+      const symbolsChanged = JSON.stringify(oldMySymbols) !== JSON.stringify(newMySymbols);
+
+      if (symbolsChanged) {
+        renderTickerItems();
+        if (isDrawerExpanded) renderDrawerSymbols();
+      }
+
       applySettingsToUI();
-      renderTickerItems();
       snapToScreenPosition();
     }
   });

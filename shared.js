@@ -6,13 +6,20 @@ const DEFAULT_SYMBOLS = [
   'SPY', 'QQQ', 'DIA', 'AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'BTC-USD'
 ];
 
+const DEFAULT_STACK_SYMBOLS = {
+  0: ['SPY', 'QQQ', 'DIA', 'AAPL', 'MSFT'],
+  1: ['NVDA', 'TSLA', 'AMZN', 'GOOGL', 'BTC-USD'],
+  2: ['PLTR', 'AMD', 'META', 'ETH-USD', 'COIN']
+};
+
 const DEFAULT_SETTINGS = {
   symbols: DEFAULT_SYMBOLS,
+  stackSymbols: DEFAULT_STACK_SYMBOLS,
   scrollDirection: 'left-to-right', // Defaults to left-to-right per Master's specification
   scrollSpeed: 35,                  // lower = faster, higher = slower (seconds per cycle)
   refreshInterval: 15,             // seconds between quote refreshes
   position: 'bottom',              // 'bottom' or 'top' (autolaunch to bottom)
-  barHeight: 60,                   // standard height accommodating OS window frames
+  barHeight: 56,                   // standard height accommodating OS window frames
   keepInFront: false,              // Keep in front focus guard
   showChangePercent: true,
   showChangeAmount: true,
@@ -197,10 +204,39 @@ function formatChange(val) {
   return `${prefix}${val.toFixed(2)}`;
 }
 
+/**
+ * Get symbols array for a specific stack index
+ */
+function getSymbolsForStack(settings, stackIndex = 0) {
+  if (!settings) return DEFAULT_SYMBOLS;
+  if (settings.stackSymbols && settings.stackSymbols[stackIndex] && settings.stackSymbols[stackIndex].length > 0) {
+    return settings.stackSymbols[stackIndex];
+  }
+  if (stackIndex === 0 && settings.symbols && settings.symbols.length > 0) {
+    return settings.symbols;
+  }
+  return DEFAULT_STACK_SYMBOLS[stackIndex] || ['SPY', 'QQQ', 'NVDA', 'TSLA'];
+}
+
+/**
+ * Set symbols array for a specific stack index
+ */
+function setSymbolsForStack(settings, stackIndex, symbolsList) {
+  if (!settings.stackSymbols) {
+    settings.stackSymbols = { ...DEFAULT_STACK_SYMBOLS };
+  }
+  settings.stackSymbols[stackIndex] = symbolsList;
+  if (stackIndex === 0) {
+    settings.symbols = symbolsList;
+  }
+  return settings;
+}
+
 // Export for ES or global window attachment
 if (typeof window !== 'undefined') {
   window.StockTicker = {
     DEFAULT_SYMBOLS,
+    DEFAULT_STACK_SYMBOLS,
     DEFAULT_SETTINGS,
     STORAGE_KEYS,
     normalizeSymbol,
@@ -208,6 +244,8 @@ if (typeof window !== 'undefined') {
     saveSettings,
     getCachedQuotes,
     saveCachedQuotes,
+    getSymbolsForStack,
+    setSymbolsForStack,
     fetchQuote,
     fetchAllQuotes,
     formatPrice,
