@@ -338,6 +338,133 @@ html, body {
   color: #07090e;
 }
 
+.hud-btn-stack {
+  background: rgba(168, 85, 247, 0.12);
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hud-btn-stack:hover {
+  background: rgba(168, 85, 247, 0.25);
+  color: #ffffff;
+  border-color: rgba(168, 85, 247, 0.6);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+}
+
+/* Compact Micro-HUD for Document Picture-in-Picture */
+body.in-pip-mode,
+.in-pip-mode .ticker-wrapper {
+  border-top: none;
+  border-bottom: none;
+  background: #07090e;
+}
+
+.in-pip-mode .broadcast-badge {
+  padding: 0 6px;
+  gap: 5px;
+  max-width: 65px;
+}
+
+.in-pip-mode .badge-title {
+  display: none !important; /* Hide big text in PiP */
+}
+
+.in-pip-mode .pulse-indicator {
+  width: 6px;
+  height: 6px;
+}
+
+.in-pip-mode .badge-clock {
+  font-size: 9px;
+}
+
+.in-pip-mode .ticker-item {
+  padding: 3px 10px;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.in-pip-mode .ticker-hud {
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.in-pip-mode .hud-btn {
+  height: 20px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+/* In PiP mode, hide non-essential buttons so the ticker track has maximum screen width */
+.in-pip-mode #btnDirection,
+.in-pip-mode #btnSpeed,
+.in-pip-mode #btnManage,
+.in-pip-mode #btnStack,
+.in-pip-mode #btnPosition,
+.in-pip-mode #btnPiP {
+  display: none !important;
+}
+
+/* PiP Launch Prompt Overlay */
+.pip-prompt-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 9, 14, 0.95);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pip-prompt-overlay.hidden {
+  display: none !important;
+}
+
+.pip-prompt-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #111724;
+  border: 1px solid var(--border-glow);
+  padding: 12px 20px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.pip-prompt-icon {
+  font-size: 20px;
+  color: var(--color-cyan);
+}
+
+.pip-prompt-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.pip-prompt-text strong {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.pip-prompt-text span {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.btn-pip-trigger {
+  background: #10b981;
+  color: #07090e;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .hud-btn-close:hover {
   background: rgba(239, 68, 68, 0.2);
   color: #ef4444;

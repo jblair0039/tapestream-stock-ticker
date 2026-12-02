@@ -1,6 +1,13 @@
 /**
  * TapeStream Panoramic Stock Ticker Runtime Script
+ * Multi-Stack Stacking & Always-on-Top Document PiP Engine
  */
+
+// Parse URL configuration parameters
+const urlParams = new URLSearchParams(window.location.search);
+const stackIndex = parseInt(urlParams.get('stackIndex') || '0', 10);
+const launchMode = urlParams.get('mode') || 'standard';
+let isPurePiPMode = launchMode === 'pip';
 
 let currentSettings = { ...DEFAULT_SETTINGS };
 let currentQuotes = {};
@@ -16,15 +23,19 @@ const groupA = document.getElementById('groupA');
 const groupB = document.getElementById('groupB');
 const marketClock = document.getElementById('marketClock');
 const marketPulse = document.getElementById('marketPulse');
+const badgeTitle = document.getElementById('badgeTitle');
 const pauseIcon = document.getElementById('pauseIcon');
 const dirIcon = document.getElementById('dirIcon');
 const speedLabel = document.getElementById('speedLabel');
 const refreshIcon = document.getElementById('refreshIcon');
 const btnPiP = document.getElementById('btnPiP');
+const btnStack = document.getElementById('btnStack');
 const btnPosition = document.getElementById('btnPosition');
+const pipPromptOverlay = document.getElementById('pipPromptOverlay');
 
 // Drawer Elements
 const drawerOverlay = document.getElementById('drawerOverlay');
+const drawerHeading = document.getElementById('drawerHeading');
 const inputSymbol = document.getElementById('inputSymbol');
 const btnAddSymbol = document.getElementById('btnAddSymbol');
 const addError = document.getElementById('addError');
@@ -35,7 +46,6 @@ const rangeSpeed = document.getElementById('rangeSpeed');
 const speedValue = document.getElementById('speedValue');
 const selectRefresh = document.getElementById('selectRefresh');
 const selectPosition = document.getElementById('selectPosition');
-const selectKeepInFront = document.getElementById('selectKeepInFront');
 
 /**
  * Initialize Ticker
@@ -44,17 +54,31 @@ async function init() {
   currentSettings = await getSettings();
   currentQuotes = await getCachedQuotes();
 
+  // If stacked, customize title and badge
+  if (stackIndex > 0) {
+    if (badgeTitle) badgeTitle.textContent = `TAPE ${stackIndex + 1}`;
+    document.title = `TapeStream [Tape ${stackIndex + 1}]`;
+    if (drawerHeading) {
+      drawerHeading.textContent = `TAPE ${stackIndex + 1} WATCHLIST & SETTINGS`;
+    }
+  }
+
   setupEventListeners();
   applySettingsToUI();
   startClock();
 
-  // Enforce bottom docking immediately and on settle
+  // Enforce bottom docking with stack multiplier
   snapToScreenPosition();
   setTimeout(snapToScreenPosition, 80);
   setTimeout(snapToScreenPosition, 300);
 
-  // Render cached quotes immediately so screen isn't blank
+  // Render cached quotes immediately
   renderTickerItems();
+
+  // Check if launched directly in PiP mode
+  if (isPurePiPMode && pipPromptOverlay) {
+    pipPromptOverlay.classList.remove('hidden');
+  }
 
   // Fetch fresh quotes
   await refreshAllData();
@@ -64,7 +88,7 @@ async function init() {
 }
 
 /**
- * Enforce exact screen bottom (or top) docking
+ * Enforce exact screen bottom (or top) docking with stack multiplier
  */
 function snapToScreenPosition() {
   try {
@@ -74,14 +98,15 @@ function snapToScreenPosition() {
     const availWidth = window.screen.availWidth;
     const availHeight = window.screen.availHeight;
 
-    const barHeight = Math.max(window.outerHeight || 0, currentSettings.barHeight || 60);
+    const barHeight = Math.max(window.outerHeight || 0, currentSettings.barHeight || 56);
 
     if (isTop) {
-      window.moveTo(availLeft, availTop);
+      const targetTop = availTop + (stackIndex * barHeight);
+      window.moveTo(availLeft, targetTop);
       window.resizeTo(availWidth, barHeight);
     } else {
-      // Dock strictly to bottom edge above taskbar
-      const targetTop = Math.max(availTop, availTop + availHeight - barHeight);
+      // Dock strictly to bottom edge, stacking upwards for stackIndex > 0
+      const targetTop = Math.max(availTop, availTop + availHeight - ((stackIndex + 1) * barHeight));
       window.resizeTo(availWidth, barHeight);
       window.moveTo(availLeft, targetTop);
     }
@@ -109,7 +134,6 @@ function startClock() {
       marketClock.textContent = now.toTimeString().split(' ')[0];
     }
 
-    // Check market hours: Monday-Friday 09:30 - 16:00 ET
     const day = now.getDay();
     const hours = now.getHours();
     const mins = now.getMinutes();
@@ -160,7 +184,6 @@ function startRefreshTimer() {
  * Apply visual settings to track and animation
  */
 function applySettingsToUI() {
-  // Apply direction class (left-to-right default as specified by Master)
   if (currentSettings.scrollDirection === 'right-to-left') {
     tickerTrack.classList.remove('dir-l2r');
     tickerTrack.classList.add('dir-r2l');
@@ -173,21 +196,16 @@ function applySettingsToUI() {
     btnDirection.title = 'Scroll Direction: Left to Right (Click to switch to Right-to-Left)';
   }
 
-  // Calculate animation duration based on symbol count and speed setting
   const count = Math.max(currentSettings.symbols.length, 6);
   const baseSeconds = Number(currentSettings.scrollSpeed) || 35;
   const scaledDuration = Math.round((baseSeconds * (count / 8)) / currentSpeedMultiplier);
   tickerTrack.style.setProperty('--anim-duration', `${Math.max(12, scaledDuration)}s`);
 
-  // Update Drawer Fields
   selectDirection.value = currentSettings.scrollDirection;
   rangeSpeed.value = currentSettings.scrollSpeed;
   speedValue.textContent = `${currentSettings.scrollSpeed}s`;
   selectRefresh.value = currentSettings.refreshInterval;
   selectPosition.value = currentSettings.position;
-  if (selectKeepInFront) {
-    selectKeepInFront.value = String(currentSettings.keepInFront ?? false);
-  }
 }
 
 /**
@@ -234,10 +252,8 @@ function renderTickerItems() {
   }).join('');
 
   groupA.innerHTML = itemsHtml;
-  // Clone identical content into groupB for infinite seamless loop
   groupB.innerHTML = itemsHtml;
 
-  // Re-sync animation duration
   applySettingsToUI();
 }
 
@@ -317,6 +333,7 @@ async function handleRemoveSymbol(sym) {
 
 /**
  * Toggle Document Picture-in-Picture (OS-level Always-on-Top)
+ * Minimizes the parent window so the standard scrolling window is closed/hidden!
  */
 async function togglePiPMode() {
   if (pipWindow) {
@@ -332,14 +349,18 @@ async function togglePiPMode() {
   }
 
   try {
+    // Open sleek, compact PiP window (reduced dimensions)
     const pip = await window.documentPictureInPicture.requestWindow({
-      width: 520,
-      height: 64
+      width: 440,
+      height: 48
     });
     pipWindow = pip;
     btnPiP.classList.add('active');
 
-    // Copy stylesheet rules to PiP document
+    // Add .in-pip-mode class to style PiP compactly
+    pip.document.body.className = `${document.body.className} in-pip-mode`;
+
+    // Copy all stylesheet rules to PiP document
     [...document.styleSheets].forEach((sheet) => {
       try {
         const rules = [...sheet.cssRules].map(r => r.cssText).join('');
@@ -358,8 +379,30 @@ async function togglePiPMode() {
 
     // Clone ticker wrapper into PiP window
     const pipWrapper = document.getElementById('ticker-wrapper').cloneNode(true);
-    pip.document.body.className = document.body.className;
     pip.document.body.appendChild(pipWrapper);
+
+    // Minimize the original scrolling window so it disappears from desktop!
+    chrome.windows.getCurrent((currentWin) => {
+      if (currentWin && currentWin.id) {
+        chrome.runtime.sendMessage({ action: 'MINIMIZE_WINDOW', windowId: currentWin.id });
+      }
+    });
+
+    // Hook internal PiP buttons
+    const pipPause = pip.document.getElementById('btnPause');
+    const pipClose = pip.document.getElementById('btnClose');
+    if (pipPause) {
+      pipPause.addEventListener('click', () => {
+        btnPause.click();
+        const pIcon = pip.document.getElementById('pauseIcon');
+        if (pIcon) pIcon.textContent = isPaused ? '▶' : '⏸';
+      });
+    }
+    if (pipClose) {
+      pipClose.addEventListener('click', () => {
+        pipWindow.close();
+      });
+    }
 
     // Sync loop for PiP track and clock
     const pipTimer = setInterval(() => {
@@ -375,12 +418,25 @@ async function togglePiPMode() {
       if (pipA && groupA) pipA.innerHTML = groupA.innerHTML;
       if (pipB && groupB) pipB.innerHTML = groupB.innerHTML;
       if (pipClock && marketClock) pipClock.textContent = marketClock.textContent;
-    }, 400);
+    }, 350);
 
+    // On PiP window close, handle opener window
     pip.addEventListener('pagehide', () => {
       clearInterval(pipTimer);
       btnPiP.classList.remove('active');
       pipWindow = null;
+
+      chrome.windows.getCurrent((currentWin) => {
+        if (currentWin && currentWin.id) {
+          if (isPurePiPMode) {
+            // Pure PiP launcher mode: close opener completely
+            chrome.runtime.sendMessage({ action: 'CLOSE_TICKER', windowId: currentWin.id });
+          } else {
+            // Restores the original bar if opened from the bar
+            chrome.runtime.sendMessage({ action: 'RESTORE_WINDOW', windowId: currentWin.id });
+          }
+        }
+      });
     });
   } catch (err) {
     console.warn('PiP request error:', err);
@@ -448,6 +504,29 @@ function setupEventListeners() {
     btnPiP.addEventListener('click', togglePiPMode);
   }
 
+  // Interactive PiP Prompt Overlay for direct PiP launch
+  if (pipPromptOverlay) {
+    pipPromptOverlay.addEventListener('click', () => {
+      pipPromptOverlay.classList.add('hidden');
+      togglePiPMode();
+    });
+  }
+
+  // Stack another ticker bar directly
+  if (btnStack) {
+    btnStack.addEventListener('click', () => {
+      chrome.runtime.sendMessage({
+        action: 'STACK_TICKER',
+        screenInfo: {
+          availLeft: window.screen.availLeft || 0,
+          availTop: window.screen.availTop || 0,
+          availWidth: window.screen.availWidth,
+          availHeight: window.screen.availHeight
+        }
+      });
+    });
+  }
+
   // Close Drawer
   const btnDrawerClose = document.getElementById('btnDrawerClose');
   const btnSaveDrawer = document.getElementById('btnSaveDrawer');
@@ -475,8 +554,13 @@ function setupEventListeners() {
   const btnClose = document.getElementById('btnClose');
   btnClose.addEventListener('click', () => {
     if (pipWindow) pipWindow.close();
-    chrome.runtime.sendMessage({ action: 'CLOSE_TICKER' });
-    window.close();
+    chrome.windows.getCurrent((win) => {
+      if (win && win.id) {
+        chrome.runtime.sendMessage({ action: 'CLOSE_TICKER', windowId: win.id });
+      } else {
+        window.close();
+      }
+    });
   });
 
   // Add Symbol in Drawer
@@ -551,23 +635,6 @@ function setupEventListeners() {
         availHeight: window.screen.availHeight
       }
     });
-  });
-
-  // Always on top / focus guard select
-  if (selectKeepInFront) {
-    selectKeepInFront.addEventListener('change', async () => {
-      currentSettings.keepInFront = selectKeepInFront.value === 'true';
-      await saveSettings(currentSettings);
-    });
-  }
-
-  // Focus guard: auto-refocus if user turns on keepInFront
-  window.addEventListener('blur', () => {
-    if (currentSettings.keepInFront && !document.hidden) {
-      setTimeout(() => {
-        chrome.runtime.sendMessage({ action: 'FOCUS_TICKER' });
-      }, 150);
-    }
   });
 
   // Window resize observer to maintain bottom snap

@@ -1,13 +1,17 @@
 /**
  * Popup Control Center Script
+ * Controls Panoramic Tickers, Stacking, and PiP Launch
  */
 
 let settings = { ...DEFAULT_SETTINGS };
-let activeWindowId = null;
+let activeCount = 0;
+let activeWindowIds = [];
 
-// DOM
+// DOM Elements
 const btnLaunch = document.getElementById('btnLaunch');
-const btnCloseBar = document.getElementById('btnCloseBar');
+const btnLaunchPiP = document.getElementById('btnLaunchPiP');
+const btnStackBar = document.getElementById('btnStackBar');
+const btnCloseAll = document.getElementById('btnCloseAll');
 const launchText = document.getElementById('launchText');
 const statusPill = document.getElementById('statusPill');
 
@@ -19,7 +23,6 @@ const popupSymbolsList = document.getElementById('popupSymbolsList');
 
 const popupSelectDirection = document.getElementById('popupSelectDirection');
 const popupSelectPosition = document.getElementById('popupSelectPosition');
-const popupSelectKeepInFront = document.getElementById('popupSelectKeepInFront');
 const popupRangeSpeed = document.getElementById('popupRangeSpeed');
 const popupSpeedVal = document.getElementById('popupSpeedVal');
 const popupSelectRefresh = document.getElementById('popupSelectRefresh');
@@ -35,9 +38,6 @@ async function init() {
 function setupUI() {
   popupSelectDirection.value = settings.scrollDirection || 'left-to-right';
   popupSelectPosition.value = settings.position || 'bottom';
-  if (popupSelectKeepInFront) {
-    popupSelectKeepInFront.value = String(settings.keepInFront ?? false);
-  }
   popupRangeSpeed.value = settings.scrollSpeed || 35;
   popupSpeedVal.textContent = `${settings.scrollSpeed || 35}s`;
   popupSelectRefresh.value = settings.refreshInterval || 15;
@@ -47,22 +47,24 @@ function setupUI() {
 function checkTickerStatus() {
   chrome.runtime.sendMessage({ action: 'CHECK_STATUS' }, (res) => {
     if (chrome.runtime.lastError || !res) return;
-    activeWindowId = res.activeWindowId;
+    activeCount = res.activeCount || 0;
+    activeWindowIds = res.activeWindowIds || [];
     updateStatusUI();
   });
 }
 
 function updateStatusUI() {
-  if (activeWindowId) {
-    statusPill.textContent = 'STREAMING';
+  if (activeCount > 0) {
+    statusPill.textContent = activeCount === 1 ? 'STREAMING (1 BAR)' : `STREAMING (${activeCount} BARS)`;
     statusPill.className = 'status-pill active';
-    launchText.textContent = 'FOCUS TICKER BAR';
-    btnCloseBar.classList.remove('hidden');
+    launchText.textContent = 'FOCUS TICKER';
+    if (btnCloseAll) btnCloseAll.classList.remove('hidden');
+    if (btnStackBar) btnStackBar.classList.remove('hidden');
   } else {
     statusPill.textContent = 'IDLE';
     statusPill.className = 'status-pill idle';
-    launchText.textContent = 'LAUNCH TICKER BAR';
-    btnCloseBar.classList.add('hidden');
+    launchText.textContent = 'LAUNCH TICKER';
+    if (btnCloseAll) btnCloseAll.classList.add('hidden');
   }
 }
 
@@ -124,32 +126,56 @@ function showError(msg) {
   popupAddError.classList.remove('hidden');
 }
 
-function setupEvents() {
-  // Launch / Focus with exact screen metrics
-  btnLaunch.addEventListener('click', () => {
-    const screenInfo = {
-      availLeft: window.screen.availLeft || 0,
-      availTop: window.screen.availTop || 0,
-      availWidth: window.screen.availWidth,
-      availHeight: window.screen.availHeight
-    };
+function getCallerScreenInfo() {
+  return {
+    availLeft: window.screen.availLeft || 0,
+    availTop: window.screen.availTop || 0,
+    availWidth: window.screen.availWidth,
+    availHeight: window.screen.availHeight
+  };
+}
 
+function setupEvents() {
+  // 1. Launch standard / Focus existing
+  btnLaunch.addEventListener('click', () => {
+    const screenInfo = getCallerScreenInfo();
     chrome.runtime.sendMessage({ action: 'LAUNCH_TICKER', screenInfo }, (res) => {
       if (res && res.windowId) {
-        activeWindowId = res.windowId;
-        updateStatusUI();
-        window.close(); // Close popup once launched
+        window.close();
       }
     });
   });
 
-  // Close Bar
-  btnCloseBar.addEventListener('click', () => {
-    chrome.runtime.sendMessage({ action: 'CLOSE_TICKER' }, () => {
-      activeWindowId = null;
-      updateStatusUI();
+  // 2. Launch Document PiP Ticker (Always-on-Top compact mode)
+  if (btnLaunchPiP) {
+    btnLaunchPiP.addEventListener('click', () => {
+      const screenInfo = getCallerScreenInfo();
+      chrome.runtime.sendMessage({ action: 'LAUNCH_PIP_TICKER', screenInfo }, (res) => {
+        window.close();
+      });
     });
-  });
+  }
+
+  // 3. Stack another ticker bar
+  if (btnStackBar) {
+    btnStackBar.addEventListener('click', () => {
+      const screenInfo = getCallerScreenInfo();
+      chrome.runtime.sendMessage({ action: 'STACK_TICKER', screenInfo }, (res) => {
+        setTimeout(checkTickerStatus, 300);
+      });
+    });
+  }
+
+  // 4. Close All Ticker Bars
+  if (btnCloseAll) {
+    btnCloseAll.addEventListener('click', () => {
+      chrome.runtime.sendMessage({ action: 'CLOSE_ALL_TICKERS' }, () => {
+        activeCount = 0;
+        activeWindowIds = [];
+        updateStatusUI();
+      });
+    });
+  }
 
   // Add symbol button and enter key
   popupBtnAdd.addEventListener('click', () => handleAdd(popupInputSymbol.value));
@@ -182,21 +208,9 @@ function setupEvents() {
   popupSelectPosition.addEventListener('change', async () => {
     settings.position = popupSelectPosition.value;
     await saveSettings(settings);
-    const screenInfo = {
-      availLeft: window.screen.availLeft || 0,
-      availTop: window.screen.availTop || 0,
-      availWidth: window.screen.availWidth,
-      availHeight: window.screen.availHeight
-    };
+    const screenInfo = getCallerScreenInfo();
     chrome.runtime.sendMessage({ action: 'REPOSITION_TICKER', screenInfo });
   });
-
-  if (popupSelectKeepInFront) {
-    popupSelectKeepInFront.addEventListener('change', async () => {
-      settings.keepInFront = popupSelectKeepInFront.value === 'true';
-      await saveSettings(settings);
-    });
-  }
 
   popupRangeSpeed.addEventListener('input', () => {
     popupSpeedVal.textContent = `${popupRangeSpeed.value}s`;

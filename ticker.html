@@ -7,12 +7,24 @@
   <link rel="stylesheet" href="ticker.css">
 </head>
 <body class="theme-cyber-dark">
+  <!-- Interactive PiP Activation Overlay (Used when opened in PiP mode) -->
+  <div id="pipPromptOverlay" class="pip-prompt-overlay hidden">
+    <div class="pip-prompt-card">
+      <span class="pip-prompt-icon">📌</span>
+      <div class="pip-prompt-text">
+        <strong>Launch Always-on-Top Floating PiP</strong>
+        <span>Click anywhere to activate OS-level floating tape</span>
+      </div>
+      <button id="btnConfirmPiP" class="btn-pip-trigger">Activate PiP</button>
+    </div>
+  </div>
+
   <div id="ticker-wrapper" class="ticker-wrapper">
     <!-- Broadcast Header Badge -->
     <div class="broadcast-badge" id="broadcastBadge" title="Click to toggle market status">
       <div class="pulse-indicator" id="marketPulse" title="Market Active"></div>
       <div class="badge-content">
-        <span class="badge-title">MARKET TAPE</span>
+        <span class="badge-title" id="badgeTitle">MARKET TAPE</span>
         <span class="badge-clock" id="marketClock">--:--:--</span>
       </div>
     </div>
@@ -22,7 +34,6 @@
       <!-- Continuous Ticker Track (duplicated sets for seamless loop) -->
       <div class="ticker-track dir-l2r" id="tickerTrack">
         <div class="ticker-group" id="groupA">
-          <!-- Dynamically injected stock items -->
           <div class="ticker-placeholder">Loading live market stream...</div>
         </div>
         <div class="ticker-group" id="groupB" aria-hidden="true">
@@ -32,7 +43,7 @@
     </div>
 
     <!-- Right Quick Controls HUD -->
-    <div class="ticker-hud">
+    <div class="ticker-hud" id="tickerHud">
       <button class="hud-btn" id="btnPause" title="Pause / Resume Ticker">
         <span id="pauseIcon">⏸</span>
       </button>
@@ -47,6 +58,9 @@
       </button>
       <button class="hud-btn hud-btn-accent" id="btnManage" title="Manage Stock Symbols & Settings">
         <span>+ SYM</span>
+      </button>
+      <button class="hud-btn hud-btn-stack" id="btnStack" title="Stack another ticker bar directly above this one">
+        <span>+ STACK</span>
       </button>
       <button class="hud-btn hud-btn-pip" id="btnPiP" title="Always on Top (Document Picture-in-Picture Float)">
         <span id="pipIcon">📌 PiP</span>
@@ -66,7 +80,7 @@
       <div class="drawer-header">
         <div class="drawer-title">
           <span class="drawer-icon">⚡</span>
-          <h3>WATCHLIST & DISPLAY SETTINGS</h3>
+          <h3 id="drawerHeading">WATCHLIST & DISPLAY SETTINGS</h3>
         </div>
         <button class="drawer-close-btn" id="btnDrawerClose">✕</button>
       </div>
@@ -74,7 +88,7 @@
       <div class="drawer-body">
         <!-- Add Symbol Form -->
         <div class="drawer-section">
-          <label class="section-label">Add Trading Symbol</label>
+          <label class="section-label">Add Trading Symbol to this Tape</label>
           <div class="add-sym-row">
             <input 
               type="text" 
@@ -144,19 +158,11 @@
               <option value="top">Top of Screen</option>
             </select>
           </div>
-
-          <div class="setting-item">
-            <label>Always on Top Mode</label>
-            <select id="selectKeepInFront">
-              <option value="false">Standard (Use 📌 PiP or Win+Ctrl+T for float)</option>
-              <option value="true">Aggressive Front (Auto-Refocus on blur)</option>
-            </select>
-          </div>
         </div>
       </div>
 
       <div class="drawer-footer">
-        <span class="footer-note">TapeStream Modern Stock Ticker v1.0.0 • Real-time Market Feeds</span>
+        <span class="footer-note">TapeStream Modern Stock Ticker v1.0.0 • Multi-Stack Architecture</span>
         <button id="btnSaveDrawer" class="btn-primary">Apply & Close</button>
       </div>
     </div>

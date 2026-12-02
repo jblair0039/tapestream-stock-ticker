@@ -26,14 +26,36 @@ Remember the legendary, mesmerizing broadcast ticker tape scrolling at the botto
 ## 🖥️ Architecture & Visual Layout
 
 ```
-+----------------------------------------------------------------------------------------------------------------------------+
-| [● LIVE ET 14:32:10]   ◆ SPY 589.40 ▲ +3.20 (+0.55%)   ◆ NVDA 142.80 ▲ +4.10 (+2.96%)   ◆ TSLA 340.10 ▼ -5.40 (-1.56%) | [⏸ ⇄ 1x ↻ +SYM 📌PiP ⇕ ✕] |
-+----------------------------------------------------------------------------------------------------------------------------+
++-----------------------------------------------------------------------------------------------------------------------------------+
+| [● TAPE 2  14:32:10]   ◆ BTC-USD 95,420 ▲ +2,150 (+2.31%)   ◆ ETH-USD 3,640 ▲ +110 (+3.12%)   ◆ SOL-USD 215.40 ▼ -2.10 (-0.96%)  | [⏸ ⇄ 1x ↻ +SYM ➕STACK 📌PiP ⇕ ✕] |
+| [● TAPE 1  14:32:10]   ◆ SPY 589.40 ▲ +3.20 (+0.55%)        ◆ NVDA 142.80 ▲ +4.10 (+2.96%)    ◆ TSLA 340.10 ▼ -5.40 (-1.56%)     | [⏸ ⇄ 1x ↻ +SYM ➕STACK 📌PiP ⇕ ✕] |
++-----------------------------------------------------------------------------------------------------------------------------------+
 ```
 
-1. **Broadcast Badge (Left):** Real-time Wall Street clock (Eastern Time), live trading pulse (green pulsing during trading hours, amber/slate after hours).
+1. **Broadcast Badge (Left):** Real-time Wall Street clock (Eastern Time), live trading pulse, and active Tape stack indicator (`TAPE 1`, `TAPE 2`).
 2. **Infinite Tape (Center):** Smooth, hardware-accelerated continuous loop scrolling left-to-right with pause-on-hover.
-3. **HUD Controls (Right):** Pause/Play, Direction toggle (`⇄`), Speed cycle (`1x`, `1.5x`, `2x`), Manual refresh, Symbol Manager drawer (`+ SYM`), **Always-on-Top PiP Float (`📌 PiP`)**, Position toggle (`⇕`), and Close.
+3. **HUD Controls (Right):** Pause/Play, Direction toggle (`⇄`), Speed cycle (`1x`, `1.5x`, `2x`), Manual refresh, Symbol Manager drawer (`+ SYM`), **Stacking Bar (`➕ STACK`)**, **Always-on-Top PiP Float (`📌 PiP`)**, Position toggle (`⇕`), and Close.
+
+---
+
+## 🥞 Multi-Stack Tickers (Stacked Wall)
+
+You can run multiple independent ticker streams stacked on top of each other:
+- Click **`➕ STACK ANOTHER BAR`** from the popup or **`+ STACK`** directly on any open ticker bar.
+- Tape 2 docks automatically above Tape 1. Tape 3 docks above Tape 2.
+- Closing any bar automatically re-aligns the remaining stack so there are no empty gaps.
+
+---
+
+## 📌 Always-on-Top & Document PiP Options
+
+1. **Direct Launch from Extension Popup:**
+   - Open the popup and click **`📌 LAUNCH PiP`**.
+   - An Always-on-Top floating mini-tape opens immediately.
+2. **Auto-Hiding the Original Window:**
+   - Launching PiP automatically minimizes the underlying ribbon so your desktop remains clean and clutter-free.
+3. **Compact Streamlining:**
+   - In PiP mode, oversized labels and secondary buttons are stripped out, dedicating maximum screen width to high-visibility ticker prices.
 
 ---
 

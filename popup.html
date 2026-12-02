@@ -22,13 +22,25 @@
 
     <!-- Main Launch Action -->
     <div class="action-banner">
-      <button id="btnLaunch" class="btn-launch">
-        <span class="launch-icon">▶</span>
-        <span id="launchText">LAUNCH TICKER BAR</span>
-      </button>
-      <button id="btnCloseBar" class="btn-close-bar hidden" title="Close Ticker Bar">
-        ✕
-      </button>
+      <div class="action-main-row">
+        <button id="btnLaunch" class="btn-launch" title="Launch panoramic desktop ticker ribbon">
+          <span class="launch-icon">▶</span>
+          <span id="launchText">LAUNCH TICKER</span>
+        </button>
+        <button id="btnLaunchPiP" class="btn-launch-pip" title="Launch Always-on-Top Floating Picture-in-Picture">
+          <span class="pip-icon">📌</span>
+          <span>LAUNCH PiP</span>
+        </button>
+      </div>
+
+      <div class="action-sub-row" id="subActionsRow">
+        <button id="btnStackBar" class="btn-stack" title="Stack an additional ticker bar above existing ones">
+          <span>➕ STACK ANOTHER BAR</span>
+        </button>
+        <button id="btnCloseAll" class="btn-close-all hidden" title="Close all open ticker bars">
+          <span>✕ CLOSE ALL</span>
+        </button>
+      </div>
     </div>
 
     <!-- Quick Watchlist -->
