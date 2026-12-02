@@ -1,0 +1,22 @@
+{
+  "name": "cspan-stock-ticker",
+  "version": "1.0.0",
+  "description": "Ultra-wide live stock ticker Chrome extension inspired by classic C-SPAN financial broadcast tape.",
+  "main": "background.js",
+  "scripts": {
+    "icons": "python3 scripts/generate_icons.py",
+    "package": "python3 scripts/package.py",
+    "build": "npm run icons && npm run package"
+  },
+  "keywords": [
+    "chrome-extension",
+    "stock-ticker",
+    "stocks",
+    "finance",
+    "cspan",
+    "market-tape",
+    "manifest-v3"
+  ],
+  "author": "Jordan Blair",
+  "license": "MIT"
+}

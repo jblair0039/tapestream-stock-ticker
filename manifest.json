@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "C-SPAN Modern Stock Ticker",
+  "version": "1.0.0",
+  "description": "Ultra-wide live stock ticker inspired by classic C-SPAN broadcast tape, modernized with a sleek dark aesthetic, continuous left-to-right scrolling, and custom watchlists.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "C-SPAN Modern Stock Ticker"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "system.display",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://query1.finance.yahoo.com/*",
+    "https://query2.finance.yahoo.com/*",
+    "https://api.binance.com/*"
+  ],
+  "commands": {
+    "toggle-ticker": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "Launch or focus the C-SPAN Stock Ticker bar"
+    }
+  }
+}

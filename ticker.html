@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Stock Ticker</title>
+  <link rel="stylesheet" href="ticker.css">
+</head>
+<body class="theme-cyber-dark">
+  <div id="ticker-wrapper" class="ticker-wrapper">
+    <!-- Broadcast Header Badge -->
+    <div class="broadcast-badge" id="broadcastBadge" title="Click to toggle market status">
+      <div class="pulse-indicator" id="marketPulse" title="Market Active"></div>
+      <div class="badge-content">
+        <span class="badge-title">MARKET TAPE</span>
+        <span class="badge-clock" id="marketClock">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- Scrolling Viewport -->
+    <div class="ticker-viewport" id="tickerViewport">
+      <!-- Continuous Ticker Track (duplicated sets for seamless loop) -->
+      <div class="ticker-track dir-l2r" id="tickerTrack">
+        <div class="ticker-group" id="groupA">
+          <!-- Dynamically injected stock items -->
+          <div class="ticker-placeholder">Loading live market stream...</div>
+        </div>
+        <div class="ticker-group" id="groupB" aria-hidden="true">
+          <!-- Clone for seamless loop -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Quick Controls HUD -->
+    <div class="ticker-hud">
+      <button class="hud-btn" id="btnPause" title="Pause / Resume Ticker">
+        <span id="pauseIcon">⏸</span>
+      </button>
+      <button class="hud-btn" id="btnDirection" title="Toggle Scroll Direction (Currently: Left to Right)">
+        <span id="dirIcon">⇄</span>
+      </button>
+      <button class="hud-btn" id="btnSpeed" title="Cycle Scroll Speed">
+        <span id="speedLabel">1x</span>
+      </button>
+      <button class="hud-btn" id="btnRefresh" title="Refresh Quotes Now">
+        <span id="refreshIcon">↻</span>
+      </button>
+      <button class="hud-btn hud-btn-accent" id="btnManage" title="Manage Stock Symbols & Settings">
+        <span>+ SYM</span>
+      </button>
+      <button class="hud-btn" id="btnPosition" title="Toggle Screen Pin (Top / Bottom)">
+        <span id="pinIcon">⇕</span>
+      </button>
+      <button class="hud-btn hud-btn-close" id="btnClose" title="Close Ticker Bar">
+        <span>✕</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Slide-out Symbol Manager & Quick Settings Drawer -->
+  <div id="drawerOverlay" class="drawer-overlay hidden">
+    <div class="drawer-panel" id="drawerPanel">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <span class="drawer-icon">⚡</span>
+          <h3>WATCHLIST & DISPLAY SETTINGS</h3>
+        </div>
+        <button class="drawer-close-btn" id="btnDrawerClose">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Add Symbol Form -->
+        <div class="drawer-section">
+          <label class="section-label">Add Trading Symbol</label>
+          <div class="add-sym-row">
+            <input 
+              type="text" 
+              id="inputSymbol" 
+              placeholder="e.g. NVDA, AAPL, SPY, BTC-USD" 
+              autocomplete="off" 
+              spellcheck="false"
+            />
+            <button id="btnAddSymbol" class="btn-primary">Add Symbol</button>
+          </div>
+          <div id="addError" class="add-error hidden"></div>
+          <div class="quick-chips">
+            <span class="chip-label">Quick add:</span>
+            <button class="chip" data-sym="SPY">SPY</button>
+            <button class="chip" data-sym="QQQ">QQQ</button>
+            <button class="chip" data-sym="NVDA">NVDA</button>
+            <button class="chip" data-sym="TSLA">TSLA</button>
+            <button class="chip" data-sym="AAPL">AAPL</button>
+            <button class="chip" data-sym="BTC-USD">BTC</button>
+          </div>
+        </div>
+
+        <!-- Current Watchlist -->
+        <div class="drawer-section">
+          <div class="section-header-flex">
+            <label class="section-label">Active Symbols (<span id="symbolCount">0</span>)</label>
+            <button id="btnResetDefaults" class="btn-text">Reset Defaults</button>
+          </div>
+          <div class="symbols-grid" id="symbolsList">
+            <!-- Dynamic symbol cards with delete buttons -->
+          </div>
+        </div>
+
+        <!-- Controls & Options -->
+        <div class="drawer-section settings-grid">
+          <div class="setting-item">
+            <label>Scroll Direction</label>
+            <select id="selectDirection">
+              <option value="left-to-right">Left to Right (Classic Flow)</option>
+              <option value="right-to-left">Right to Left</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label>Speed (Seconds / Cycle)</label>
+            <div class="slider-row">
+              <input type="range" id="rangeSpeed" min="15" max="80" step="5" value="35" />
+              <span id="speedValue" class="range-val">35s</span>
+            </div>
+          </div>
+
+          <div class="setting-item">
+            <label>Refresh Interval</label>
+            <select id="selectRefresh">
+              <option value="10">10 Seconds (Fast)</option>
+              <option value="15" selected>15 Seconds (Normal)</option>
+              <option value="30">30 Seconds</option>
+              <option value="60">1 Minute</option>
+              <option value="300">5 Minutes</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label>Screen Pin Position</label>
+            <select id="selectPosition">
+              <option value="bottom">Bottom of Screen (C-SPAN style)</option>
+              <option value="top">Top of Screen</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <span class="footer-note">C-SPAN Modern Stock Ticker v1.0.0 • Data provided via real-time market feeds</span>
+        <button id="btnSaveDrawer" class="btn-primary">Apply & Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="ticker.js"></script>
+</body>
+</html>

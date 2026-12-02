@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C-SPAN Stock Ticker Controls</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="theme-dark">
+  <div class="popup-container">
+    <!-- Header -->
+    <header class="popup-header">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="Logo" class="brand-icon">
+        <div class="brand-text">
+          <h1>C-SPAN STOCK TICKER</h1>
+          <span class="brand-sub">Panoramic Market Tape</span>
+        </div>
+      </div>
+      <div id="statusPill" class="status-pill idle">IDLE</div>
+    </header>
+
+    <!-- Main Launch Action -->
+    <div class="action-banner">
+      <button id="btnLaunch" class="btn-launch">
+        <span class="launch-icon">▶</span>
+        <span id="launchText">LAUNCH TICKER BAR</span>
+      </button>
+      <button id="btnCloseBar" class="btn-close-bar hidden" title="Close Ticker Bar">
+        ✕
+      </button>
+    </div>
+
+    <!-- Quick Watchlist -->
+    <section class="section">
+      <div class="section-title-row">
+        <h2>WATCHLIST SYMBOLS</h2>
+        <span id="popupCount" class="badge-count">0</span>
+      </div>
+
+      <div class="input-group">
+        <input 
+          type="text" 
+          id="popupInputSymbol" 
+          placeholder="Symbol (e.g. NVDA, AAPL, BTC-USD)" 
+          autocomplete="off" 
+          spellcheck="false"
+        />
+        <button id="popupBtnAdd" class="btn-accent">Add</button>
+      </div>
+      <div id="popupAddError" class="error-msg hidden"></div>
+
+      <!-- Quick Add Chips -->
+      <div class="chips-container">
+        <button class="chip" data-sym="SPY">SPY</button>
+        <button class="chip" data-sym="QQQ">QQQ</button>
+        <button class="chip" data-sym="NVDA">NVDA</button>
+        <button class="chip" data-sym="TSLA">TSLA</button>
+        <button class="chip" data-sym="AAPL">AAPL</button>
+        <button class="chip" data-sym="BTC-USD">BTC</button>
+      </div>
+
+      <!-- Active Symbol Chips -->
+      <div class="symbols-list" id="popupSymbolsList">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Settings Accordion -->
+    <section class="section settings-section">
+      <h2>TAPE CONFIGURATION</h2>
+      
+      <div class="form-row">
+        <label for="popupSelectDirection">Scroll Direction</label>
+        <select id="popupSelectDirection">
+          <option value="left-to-right">Left to Right (Classic Flow)</option>
+          <option value="right-to-left">Right to Left</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="popupSelectPosition">Screen Position</label>
+        <select id="popupSelectPosition">
+          <option value="bottom">Bottom of Screen (C-SPAN style)</option>
+          <option value="top">Top of Screen</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="popupRangeSpeed">Speed</label>
+        <div class="range-wrapper">
+          <input type="range" id="popupRangeSpeed" min="15" max="80" step="5" value="35">
+          <span id="popupSpeedVal">35s</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="popupSelectRefresh">Quote Refresh</label>
+        <select id="popupSelectRefresh">
+          <option value="10">Every 10 Seconds</option>
+          <option value="15" selected>Every 15 Seconds</option>
+          <option value="30">Every 30 Seconds</option>
+          <option value="60">Every 1 Minute</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="popup-footer">
+      <span>Hotkey: <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></span>
+      <button id="btnResetAll" class="btn-link">Reset</button>
+    </footer>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Node
+node_modules/
+package-lock.json
+
+# Build outputs
+dist/*.zip
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
